@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Расчёты матриц</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf2f7; color: #17283b; font: 16px system-ui, sans-serif; }
+    main { max-width: 1080px; margin: auto; padding: 28px 18px; }
+    h1 { margin: 0 0 6px; }
+    h2 { margin: 0 0 15px; font-size: 1.15rem; }
+    .formula { margin: 0 0 24px; color: #405670; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 16px; }
+    section { background: white; border: 1px solid #d5e0eb; border-radius: 12px; padding: 18px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; margin-bottom: 12px; }
+    input, select, button { font: inherit; border-radius: 6px; }
+    input, select { width: 100%; margin-top: 4px; padding: 7px; border: 1px solid #8294a8; background: white; }
+    button { border: 0; background: #194f89; color: white; padding: 8px 12px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid #d5e0eb; text-align: left; }
+    .table-wrap { overflow: auto; }
+    #detail { margin-top: 16px; }
+    #matrix td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .positive { background: #d7eee3; color: #124a32; }
+    .negative { background: #f9ded8; color: #7a2c25; }
+    #message { color: #8a2929; }
+    @media (max-width: 740px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Расчёты матриц</h1>
+  <p class="formula">aᵢⱼ = sin(i + j / 2)</p>
+  <div class="layout">
+    <section>
+      <h2>Новый расчёт</h2>
+      <form id="calculation">
+        <div class="fields">
+          <label>Строки <input name="rows" type="number" min="1" max="100" value="3" required></label>
+          <label>Столбцы <input name="columns" type="number" min="1" max="100" value="3" required></label>
+        </div>
+        <label>Теги через запятую <input name="tags" type="text"></label>
+        <button type="submit">Рассчитать и сохранить</button>
+      </form>
+    </section>
+    <section>
+      <h2>История расчётов</h2>
+      <form id="filters">
+        <div class="fields">
+          <label>Фильтр по тегу <input id="tag" type="text"></label>
+          <label>Сортировка
+            <select id="sort">
+              <option value="recent">Сначала новые</option>
+              <option value="positive">По числу положительных</option>
+              <option value="rows">По числу строк</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit">Применить</button>
+      </form>
+      <p id="history-status" role="status"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Размер</th><th>Положительных</th><th>Теги</th><th>Просмотр</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <p id="message" role="alert"></p>
+  <section id="detail" hidden>
+    <h2 id="matrix-heading"></h2>
+    <p id="matrix-summary"></p>
+    <div class="table-wrap"><table id="matrix" aria-labelledby="matrix-heading"></table></div>
+  </section>
+</main>
+<script>
+  const api = "/api/calculations";
+  const form = document.getElementById("calculation");
+  const tag = document.getElementById("tag");
+  const sort = document.getElementById("sort");
+  const historyBody = document.getElementById("history");
+  const historyStatus = document.getElementById("history-status");
+  const message = document.getElementById("message");
+  const matrix = document.getElementById("matrix");
+
+  tag.value = localStorage.getItem("matrix-filter") || "";
+  const savedSort = localStorage.getItem("matrix-sort");
+  if (Array.from(sort.options).some(option => option.value === savedSort)) {
+    sort.value = savedSort;
+  }
+
+  async function getJson(url, options) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data;
+  }
+
+  async function run(action) {
+    message.textContent = "";
+    try {
+      await action();
+    } catch (error) {
+      message.textContent = error.message || "Не удалось выполнить запрос.";
+    }
+  }
+
+  function showMatrix(item) {
+    document.getElementById("detail").hidden = false;
+    document.getElementById("matrix-heading").textContent =
+      `Матрица ${item.rows} × ${item.columns}`;
+    document.getElementById("matrix-summary").textContent =
+      `Положительных элементов: ${item.positive_count}`;
+    matrix.replaceChildren();
+
+    for (const values of item.matrix) {
+      const row = matrix.insertRow();
+      for (const value of values) {
+        const cell = row.insertCell();
+        cell.textContent = value.toFixed(3);
+        if (value > 0) cell.className = "positive";
+        if (value < 0) cell.className = "negative";
+      }
+    }
+  }
+
+  async function loadHistory() {
+    const params = new URLSearchParams({ tag: tag.value.trim(), sort: sort.value });
+    const items = await getJson(`${api}?${params}`);
+    historyBody.replaceChildren();
+    historyStatus.textContent = items.length ? `Найдено: ${items.length}` : "Расчётов пока нет.";
+
+    for (const item of items) {
+      const row = historyBody.insertRow();
+      row.insertCell().textContent = `${item.rows} × ${item.columns}`;
+      row.insertCell().textContent = item.positive_count;
+      row.insertCell().textContent = item.tags.join(", ") || "—";
+      const button = document.createElement("button");
+      button.textContent = "Открыть";
+      button.addEventListener("click", () => run(async () => {
+        showMatrix(await getJson(`${api}/${item.id}`));
+      }));
+      row.insertCell().append(button);
+    }
+  }
+
+  document.getElementById("filters").addEventListener("submit", event => {
+    event.preventDefault();
+    localStorage.setItem("matrix-filter", tag.value.trim());
+    localStorage.setItem("matrix-sort", sort.value);
+    run(loadHistory);
+  });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const payload = {
+      rows: Number(fields.get("rows")),
+      columns: Number(fields.get("columns")),
+      tags: fields.get("tags").split(",").map(value => value.trim()).filter(Boolean)
+    };
+    run(async () => {
+      const item = await getJson(api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      showMatrix(item);
+      await loadHistory();
+    });
+  });
+
+  run(loadHistory);
+</script>
+</body>
+</html>

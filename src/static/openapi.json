@@ -1,0 +1,202 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API расчётов матриц",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/calculations": {
+      "get": {
+        "summary": "Список расчётов",
+        "responses": {
+          "200": {
+            "description": "Массив расчётов без значений ячеек"
+          },
+          "400": {
+            "description": "Ошибка сортировки"
+          },
+          "503": {
+            "description": "MongoDB недоступна"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "positive",
+                "rows"
+              ],
+              "default": "recent"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Создать расчёт",
+        "responses": {
+          "201": {
+            "description": "Созданный расчёт"
+          },
+          "400": {
+            "description": "Ошибка входных данных"
+          },
+          "503": {
+            "description": "MongoDB недоступна"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rows",
+                  "columns"
+                ],
+                "properties": {
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "rows": 3,
+                "columns": 3,
+                "tags": [
+                  "демо"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calculations/{calculation_id}": {
+      "parameters": [
+        {
+          "name": "calculation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Получить матрицу",
+        "responses": {
+          "200": {
+            "description": "Расчёт"
+          },
+          "404": {
+            "description": "Не найден"
+          },
+          "503": {
+            "description": "MongoDB недоступна"
+          }
+        }
+      },
+      "put": {
+        "summary": "Пересчитать матрицу",
+        "responses": {
+          "200": {
+            "description": "Обновлённый расчёт"
+          },
+          "400": {
+            "description": "Ошибка входных данных"
+          },
+          "404": {
+            "description": "Не найден"
+          },
+          "503": {
+            "description": "MongoDB недоступна"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rows",
+                  "columns"
+                ],
+                "properties": {
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "rows": 3,
+                "columns": 3,
+                "tags": [
+                  "демо"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Удалить расчёт",
+        "responses": {
+          "204": {
+            "description": "Удалён, тело ответа отсутствует"
+          },
+          "404": {
+            "description": "Не найден"
+          },
+          "503": {
+            "description": "MongoDB недоступна"
+          }
+        }
+      }
+    }
+  }
+}

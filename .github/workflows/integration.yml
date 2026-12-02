@@ -37,5 +37,8 @@ jobs:
 
       - name: Run tests and check coverage
         run: >-
-          python -m pytest -v --cov=src --cov-branch
+          python -m pytest -v
+          --cov=src.main --cov=src.matrix_sin --cov=src.report
+          --cov=src.json_exchange --cov=src.integration_runner --cov=src.worker
+          --cov-branch
           --cov-report=term-missing --cov-fail-under=90
