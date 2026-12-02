@@ -30,6 +30,8 @@ def serialize_calculation(document):
     result = dict(document)
     result["id"] = str(result.pop("_id"))
     result["created_at"] = result["created_at"].isoformat()
+    if "updated_at" in result:
+        result["updated_at"] = result["updated_at"].isoformat()
     return result
 
 

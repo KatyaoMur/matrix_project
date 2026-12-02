@@ -119,3 +119,68 @@ def test_api_rejects_invalid_input(api_client, payload):
     assert response.status_code == 400
     assert response.json["error"]
     assert api_client.get(API).json == []
+
+
+def test_migration_is_repeatable(mongo_client):
+    from datetime import datetime, timezone
+
+    from src.migrate_calculations import migrate_v1_to_v2
+
+    collection = mongo_client["matrix_project_tests"][f"lab5_{uuid4().hex}"]
+    created_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    old_record = {
+        "schema_version": 1,
+        "created_at": created_at,
+        "matrix": [[0.997]],
+        "positive_count": 1,
+        "tags": ["демо"],
+    }
+
+    try:
+        inserted = collection.insert_one(old_record.copy())
+        assert migrate_v1_to_v2(collection) == 1
+
+        migrated = collection.find_one({"_id": inserted.inserted_id})
+        assert migrated["schema_version"] == 2
+        assert migrated["updated_at"] == migrated["created_at"] == created_at
+        for key in ("matrix", "positive_count", "tags"):
+            assert migrated[key] == old_record[key]
+
+        assert migrate_v1_to_v2(collection) == 0
+        assert collection.find_one({"_id": inserted.inserted_id}) == migrated
+    finally:
+        collection.drop()
+
+
+@pytest.fixture
+def summarize_history():
+    pytest.importorskip("pandas")
+    pytest.importorskip("pymongo")
+    from src.analytics import summarize
+
+    return summarize
+
+
+def test_analysis_empty_history(summarize_history):
+    report = summarize_history([])
+    assert report["total_calculations"] == 0
+    assert report["positive_share_percent"] is None
+    assert report["forecast_next_day"] is None
+
+
+def test_analysis_forecast_includes_days_without_calculations(summarize_history):
+    records = [
+        dict(rows=1, columns=1, positive_count=1, created_at="2026-12-01"),
+        dict(rows=3, columns=3, positive_count=5, created_at="2026-12-01"),
+        dict(rows=1, columns=2, positive_count=2, created_at="2026-12-03"),
+    ]
+
+    assert summarize_history(records[:2])["forecast_next_day"] is None
+    report = summarize_history(records)
+    assert report["total_elements"] == 12
+    assert report["total_positive"] == 8
+    assert report["positive_share_percent"] == 66.67
+    assert report["forecast_next_day"] == {
+        "date": "2026-12-04",
+        "calculations": 1.0,
+    }

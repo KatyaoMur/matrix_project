@@ -37,7 +37,8 @@ def create_calculation(collection, rows, columns, tags=()):
     """Сохранить новый расчёт и вернуть его идентификатор."""
     document = calculation_fields(rows, columns, tags)
     document["created_at"] = datetime.now(timezone.utc)
-    document["schema_version"] = 1
+    document["updated_at"] = document["created_at"]
+    document["schema_version"] = 2
     return collection.insert_one(document).inserted_id
 
 
@@ -49,6 +50,8 @@ def read_calculation(collection, calculation_id):
 def update_calculation(collection, calculation_id, rows, columns, tags=()):
     """Пересчитать матрицу и вернуть обновлённый документ."""
     fields = calculation_fields(rows, columns, tags)
+    fields["updated_at"] = datetime.now(timezone.utc)
+    fields["schema_version"] = 2
     return collection.find_one_and_update(
         {"_id": calculation_id},
         {"$set": fields},
