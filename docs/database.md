@@ -9,7 +9,8 @@ SQLite используется на базовом уровне. Схема с�
 
 API Flask работает с коллекцией `matrix_project.calculations` в MongoDB.
 Документ хранит `_id`, `rows`, `columns`, `matrix`, `positive_count`,
-`tags`, `created_at` и `schema_version`. API выдаёт идентификатор как `id`.
+`tags`, `created_at`, `updated_at` и `schema_version`. API выдаёт
+идентификатор как `id`. См. [порядок миграции](database_migration.md).
 Размеры матрицы задаются целыми числами от 1 до 100.
 
 ## REST API
@@ -42,7 +43,8 @@ API Flask работает с коллекцией `matrix_project.calculations`
       "positive_count": 2,
       "tags": ["demo"],
       "created_at": "2026-12-03T00:00:00+00:00",
-      "schema_version": 1
+      "updated_at": "2026-12-03T00:00:00+00:00",
+      "schema_version": 2
     }
 
 ### Пример фильтрации и сортировки

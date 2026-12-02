@@ -67,6 +67,9 @@ def test_api_create_read_update_delete(api_client):
     response = api_client.post(API, json={"rows": 3, "columns": 3})
     assert response.status_code == 201
     url = response.headers["Location"]
+    assert response.json["schema_version"] == 2
+    created_at = response.json["created_at"]
+    assert response.json["updated_at"] == created_at
 
     response = api_client.get(url)
     assert response.status_code == 200
@@ -78,6 +81,8 @@ def test_api_create_read_update_delete(api_client):
     })
     assert response.status_code == 200
     assert response.json["positive_count"] == 2
+    assert response.json["created_at"] == created_at
+    assert response.json["updated_at"] >= created_at
     assert api_client.get(url).json["tags"] == ["изменённый"]
 
     response = api_client.delete(url)
