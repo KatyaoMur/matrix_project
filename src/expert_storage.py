@@ -43,7 +43,11 @@ def main():
         description="Выбор структуры данных для расчёта из SQLite."
     )
     parser.add_argument("calculation_id", type=int, help="Идентификатор расчёта")
-    parser.add_argument("search_task", type=int, help="Номер задачи поиска: 1–8")
+    parser.add_argument(
+        "search_task",
+        type=int,
+        help="Номер задачи поиска из базы правил",
+    )
     parser.add_argument(
         "--database",
         type=Path,

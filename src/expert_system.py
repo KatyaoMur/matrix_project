@@ -1,108 +1,6 @@
 """Выбор структуры хранения данных матричных расчётов."""
 
-RULES = [
-    {
-        "id": "R1",
-        "reason": "Вложенные списки сохраняют порядок строк и элементов при обходе.",
-        "search_task": 1,
-        "task": "Последовательный просмотр элементов матрицы",
-        "structure": "Список",
-        "recommendation": (
-            "Используйте вложенный список: каждая строка матрицы "
-            "содержит список элементов."
-        ),
-    },
-    {
-        "id": "R2",
-        "reason": "Два индекса позволяют обратиться к конкретной строке и её элементу.",
-        "search_task": 2,
-        "task": "Доступ к элементу по номеру строки и столбца",
-        "structure": "Список",
-        "recommendation": (
-            "Используйте вложенный список и доступ matrix[i][j]. "
-            "Индексы списка Python начинаются с нуля."
-        ),
-    },
-    {
-        "id": "R3",
-        "reason": "Уникальный идентификатор можно использовать как ключ словаря.",
-        "search_task": 3,
-        "task": "Поиск расчёта по уникальному идентификатору",
-        "structure": "Словарь",
-        "recommendation": (
-            "Используйте словарь: ключ — идентификатор расчёта, "
-            "значение — запись расчёта."
-        ),
-    },
-    {
-        "id": "R4",
-        "reason": (
-            "Один тег объединяет несколько расчётов, поэтому ему соответствует "
-            "список."
-        ),
-        "search_task": 4,
-        "task": "Поиск расчётов по тегу",
-        "structure": "Словарь",
-        "recommendation": (
-            "Используйте словарь: ключ — тег, "
-            "значение — список расчётов с этим тегом."
-        ),
-    },
-    {
-        "id": "R5",
-        "reason": (
-            "Упорядоченные ключи дерева позволяют находить записи в заданном "
-            "диапазоне."
-        ),
-        "search_task": 5,
-        "task": "Поиск по диапазону числа положительных элементов",
-        "structure": "Дерево",
-        "recommendation": (
-            "Используйте сбалансированное дерево поиска. "
-            "Ключ — число положительных элементов, "
-            "значение — список расчётов с таким числом."
-        ),
-    },
-    {
-        "id": "R6",
-        "reason": "Связи родитель-потомок представляют вложенность категорий.",
-        "search_task": 6,
-        "task": "Организация расчётов по вложенным категориям",
-        "structure": "Дерево",
-        "recommendation": (
-            "Используйте дерево категорий: дочерние узлы "
-            "представляют вложенные категории и расчёты."
-        ),
-    },
-    {
-        "id": "R7",
-        "reason": (
-            "Граф допускает произвольные связи и несколько соседей у одного "
-            "расчёта."
-        ),
-        "search_task": 7,
-        "task": "Хранение произвольных связей между расчётами",
-        "structure": "Граф",
-        "recommendation": (
-            "Используйте граф в виде списка смежности: "
-            "идентификатор расчёта связан со списком соседних расчётов."
-        ),
-    },
-    {
-        "id": "R8",
-        "reason": (
-            "Обход в ширину находит кратчайший по числу рёбер путь в графе без "
-            "весов."
-        ),
-        "search_task": 8,
-        "task": "Поиск цепочки связей между двумя расчётами",
-        "structure": "Граф",
-        "recommendation": (
-            "Используйте граф и обход в ширину для поиска пути "
-            "с минимальным числом переходов. Рёбра не имеют весов."
-        ),
-    },
-]
+from src.knowledge_base import STRUCTURES, add_rule, load_rules
 
 
 def run_expert_system(facts):
@@ -114,11 +12,12 @@ def run_expert_system(facts):
     if type(search_task) is not int:
         raise ValueError("Номер задачи должен быть целым числом.")
 
+    rules = load_rules()
     recommendations = []
     applied_rules = []
 
     # Прямой вывод: проверяем условия правил по известным фактам.
-    for rule in RULES:
+    for rule in rules:
         if search_task == rule["search_task"]:
             recommendations.append(
                 f'{rule["structure"]}: {rule["recommendation"]}'
@@ -131,7 +30,7 @@ def run_expert_system(facts):
             )
 
     if not recommendations:
-        raise ValueError("Выберите номер задачи от 1 до 8.")
+        raise ValueError("Выберите номер задачи из меню.")
 
     calculation = facts.get("calculation")
     if calculation is not None:
@@ -144,26 +43,78 @@ def run_expert_system(facts):
     return recommendations, applied_rules
 
 
+def input_rule():
+    """Запросить поля нового продукционного правила."""
+    print("\nДобавление правила")
+    identifier = input("Идентификатор правила, например R9: ").strip()
+    search_task = int(input("Новый номер задачи: "))
+    task = input("Описание задачи: ").strip()
+
+    print("\nДоступные структуры:")
+    for number, structure in enumerate(STRUCTURES, start=1):
+        print(f"{number}. {structure}")
+
+    structure_number = int(input("Номер структуры (1–4): "))
+    if not 1 <= structure_number <= len(STRUCTURES):
+        raise ValueError("Выберите структуру от 1 до 4.")
+
+    recommendation = input("Рекомендация: ").strip()
+    reason = input("Причина выбора структуры: ").strip()
+
+    return {
+        "id": identifier,
+        "search_task": search_task,
+        "task": task,
+        "structure": STRUCTURES[structure_number - 1],
+        "recommendation": recommendation,
+        "reason": reason,
+    }
+
+
 def main():
-    """Запросить задачу и показать результат вместе с объяснением."""
+    """Выбрать задачу поиска или добавить правило через меню."""
     print("=== Экспертная система: структуры данных ===")
     print("Проект: расчёт матриц и хранение истории\n")
 
-    for rule in RULES:
-        print(f'{rule["search_task"]}. {rule["task"]}')
-
     try:
-        search_task = int(input("\nВыберите задачу (1–8): "))
-    except ValueError:
-        print("Ошибка: номер задачи должен быть целым числом.")
+        rules = load_rules()
+    except (OSError, ValueError) as error:
+        print(f"Ошибка базы знаний: {error}")
         return 1
 
-    # Рабочая память текущего запуска.
+    for rule in rules:
+        print(f'{rule["search_task"]}. {rule["task"]}')
+
+    print("a. Добавить новое правило")
+    print("0. Выход")
+    choice = input("\nВыберите задачу или действие: ").strip().lower()
+
+    if choice == "0":
+        return 0
+
+    if choice == "a":
+        try:
+            rule = input_rule()
+            add_rule(rule)
+        except (OSError, ValueError) as error:
+            print(f"Ошибка добавления правила: {error}")
+            return 1
+
+        print(f'\nПравило {rule["id"]} сохранено в rules.json.')
+        print("При следующем запуске новая задача появится в меню.")
+        return 0
+
+    try:
+        search_task = int(choice)
+    except ValueError:
+        print("Ошибка: введите номер задачи, a или 0.")
+        return 1
+
     facts = {"search_task": search_task}
 
     try:
         recommendations, applied_rules = run_expert_system(facts)
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         print(f"Ошибка: {error}")
         return 1
 
