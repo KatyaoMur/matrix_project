@@ -3,6 +3,7 @@
 RULES = [
     {
         "id": "R1",
+        "reason": "Вложенные списки сохраняют порядок строк и элементов при обходе.",
         "search_task": 1,
         "task": "Последовательный просмотр элементов матрицы",
         "structure": "Список",
@@ -13,6 +14,7 @@ RULES = [
     },
     {
         "id": "R2",
+        "reason": "Два индекса позволяют обратиться к конкретной строке и её элементу.",
         "search_task": 2,
         "task": "Доступ к элементу по номеру строки и столбца",
         "structure": "Список",
@@ -23,6 +25,7 @@ RULES = [
     },
     {
         "id": "R3",
+        "reason": "Уникальный идентификатор можно использовать как ключ словаря.",
         "search_task": 3,
         "task": "Поиск расчёта по уникальному идентификатору",
         "structure": "Словарь",
@@ -33,6 +36,10 @@ RULES = [
     },
     {
         "id": "R4",
+        "reason": (
+            "Один тег объединяет несколько расчётов, поэтому ему соответствует "
+            "список."
+        ),
         "search_task": 4,
         "task": "Поиск расчётов по тегу",
         "structure": "Словарь",
@@ -43,6 +50,10 @@ RULES = [
     },
     {
         "id": "R5",
+        "reason": (
+            "Упорядоченные ключи дерева позволяют находить записи в заданном "
+            "диапазоне."
+        ),
         "search_task": 5,
         "task": "Поиск по диапазону числа положительных элементов",
         "structure": "Дерево",
@@ -54,6 +65,7 @@ RULES = [
     },
     {
         "id": "R6",
+        "reason": "Связи родитель-потомок представляют вложенность категорий.",
         "search_task": 6,
         "task": "Организация расчётов по вложенным категориям",
         "structure": "Дерево",
@@ -64,6 +76,10 @@ RULES = [
     },
     {
         "id": "R7",
+        "reason": (
+            "Граф допускает произвольные связи и несколько соседей у одного "
+            "расчёта."
+        ),
         "search_task": 7,
         "task": "Хранение произвольных связей между расчётами",
         "structure": "Граф",
@@ -74,6 +90,10 @@ RULES = [
     },
     {
         "id": "R8",
+        "reason": (
+            "Обход в ширину находит кратчайший по числу рёбер путь в графе без "
+            "весов."
+        ),
         "search_task": 8,
         "task": "Поиск цепочки связей между двумя расчётами",
         "structure": "Граф",
@@ -86,7 +106,7 @@ RULES = [
 
 
 def run_expert_system(facts):
-    """Проверить исходный факт и применить подходящие правила."""
+    """Получить рекомендации и объяснения сработавших правил."""
     if not isinstance(facts, dict):
         raise ValueError("Факты должны быть переданы в словаре.")
 
@@ -95,22 +115,37 @@ def run_expert_system(facts):
         raise ValueError("Номер задачи должен быть целым числом.")
 
     recommendations = []
+    applied_rules = []
 
-    # Прямой вывод: от выбранной задачи к рекомендации.
+    # Прямой вывод: проверяем условия правил по известным фактам.
     for rule in RULES:
         if search_task == rule["search_task"]:
             recommendations.append(
                 f'{rule["structure"]}: {rule["recommendation"]}'
             )
+            applied_rules.append(
+                f'{rule["id"]}: search_task = {search_task}. '
+                f'Задача: {rule["task"]}. '
+                f'Вывод: {rule["structure"]}. '
+                f'Причина: {rule["reason"]}'
+            )
 
     if not recommendations:
         raise ValueError("Выберите номер задачи от 1 до 8.")
 
-    return recommendations
+    calculation = facts.get("calculation")
+    if calculation is not None:
+        applied_rules.append(
+            f'Источник данных: расчёт ID {calculation["id"]} из SQLite; '
+            f'размер {calculation["rows"]} x {calculation["columns"]}; '
+            f'положительных элементов: {calculation["positive_count"]}.'
+        )
+
+    return recommendations, applied_rules
 
 
 def main():
-    """Запросить задачу пользователя и вывести рекомендацию."""
+    """Запросить задачу и показать результат вместе с объяснением."""
     print("=== Экспертная система: структуры данных ===")
     print("Проект: расчёт матриц и хранение истории\n")
 
@@ -127,7 +162,7 @@ def main():
     facts = {"search_task": search_task}
 
     try:
-        recommendations = run_expert_system(facts)
+        recommendations, applied_rules = run_expert_system(facts)
     except ValueError as error:
         print(f"Ошибка: {error}")
         return 1
@@ -135,6 +170,10 @@ def main():
     print("\nРекомендация системы:")
     for recommendation in recommendations:
         print(f"-> {recommendation}")
+
+    print("\nОбъяснение решения:")
+    for explanation in applied_rules:
+        print(f"* {explanation}")
 
     return 0
 
