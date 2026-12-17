@@ -1,11 +1,15 @@
 """Передача результатов расчёта матрицы в CRM."""
 
 import json
+import logging
 from datetime import datetime
 
 import requests
 
 from src.matrix_sin import build_matrix, count_positive
+
+
+NOT_FOUND = object()
 
 
 def load_config():
@@ -26,21 +30,25 @@ def send_request(method, path, data=None):
             json=data,
             timeout=config["timeout"]
         )
+        logging.info("%s %s HTTP %s", method, path, response.status_code)
+        if method == "GET" and response.status_code == 404:
+            return NOT_FOUND
         response.raise_for_status()
         return response.json()
 
     except requests.exceptions.RequestException as error:
+        logging.error("%s %s %s", method, path, error)
         print(f"Ошибка обращения к CRM: {error}")
         return None
 
 
-def create_order(calculation_id, rows, columns):
+def create_order(calculation_id, rows, columns, created_at=None):
     """Создать заявку на расчёт матрицы."""
     data = {
         "calculation_id": calculation_id,
         "rows": rows,
         "columns": columns,
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        "created_at": created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     }
 
     return send_request("POST", "/orders", data)
